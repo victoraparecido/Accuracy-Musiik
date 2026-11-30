@@ -434,7 +434,7 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
 
 /* ---------- Trilho horizontal: caixas lado a lado, ~2 visíveis, rola para a direita ---------- */
 /* COL = coluna do Streamlit (nome do atributo mudou entre versões) */
-[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card)):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card)) {
+[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card)) {
     flex-wrap: nowrap !important;
     overflow-x: auto !important; overflow-y: hidden;
     gap: 1.1rem !important;
@@ -442,9 +442,9 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
     scroll-snap-type: x proximity;
     scrollbar-width: auto; scrollbar-color: #B100FF rgba(255,255,255,.08);
 }
-[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card))::-webkit-scrollbar { height: 12px; }
-[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card))::-webkit-scrollbar-track { background: rgba(255,255,255,.07); border-radius: 8px; }
-[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card))::-webkit-scrollbar-thumb {
+[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card))::-webkit-scrollbar { height: 12px; }
+[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card))::-webkit-scrollbar-track { background: rgba(255,255,255,.07); border-radius: 8px; }
+[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card))::-webkit-scrollbar-thumb {
     background: linear-gradient(90deg, #5A00E0, #E100FF); border-radius: 8px; border: 2px solid rgba(4,2,8,.9);
 }
 /* cada caixa ocupa metade da largura visível (2 por vez) */
@@ -463,6 +463,8 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
         flex-basis: 86% !important; width: 86% !important; min-width: 86% !important;
     }
 }
+/* mesma altura para capa e caixas (padding incluso) */
+.dashboard-hero, [data-testid="stVerticalBlockBorderWrapper"] { box-sizing: border-box; }
 /* a capa ocupa a largura inteira visível; as demais, metade */
 :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-wide):not(:has(:is([data-testid="stColumn"], [data-testid="column"]) .am-hs-wide)) {
     flex: 0 0 100% !important; width: 100% !important; min-width: 100% !important;

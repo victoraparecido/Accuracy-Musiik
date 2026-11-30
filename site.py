@@ -375,7 +375,7 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
 }
 .brand-mark strong { color: #fff; }
 .dashboard-hero {
-    position: relative; overflow: hidden; min-height: 560px;
+    position: relative; overflow: hidden; min-height: 430px;
     display: flex; flex-direction: column; justify-content: center;
     padding: clamp(1.4rem, 3vw, 2.4rem) clamp(1.4rem, 3vw, 2.6rem);
     margin: 0;
@@ -456,8 +456,8 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
 }
 /* a coluna que contém o trilho precisa poder encolher, senão a página alarga */
 :is([data-testid="stColumn"], [data-testid="column"]):has(:is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card) { min-width: 0 !important; }
-/* altura mínima de cada caixa dentro da coluna */
-:is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card) [data-testid="stVerticalBlockBorderWrapper"] { min-height: 200px; }
+/* caixas com a mesma altura mínima na fileira */
+:is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card) [data-testid="stVerticalBlockBorderWrapper"] { min-height: 430px; }
 @media (max-width: 900px) {
     :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card):not(:has(:is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card)) {
         flex-basis: 86% !important; width: 86% !important; min-width: 86% !important;
@@ -465,7 +465,7 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
 }
 /* mesma altura para capa e caixas (padding incluso) */
 .dashboard-hero, [data-testid="stVerticalBlockBorderWrapper"] { box-sizing: border-box; }
-/* a capa ocupa a largura inteira visível; cada coluna de caixas, metade */
+/* a capa ocupa a largura inteira visível; as demais, metade */
 :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-wide):not(:has(:is([data-testid="stColumn"], [data-testid="column"]) .am-hs-wide)) {
     flex: 0 0 100% !important; width: 100% !important; min-width: 100% !important;
 }
@@ -871,15 +871,15 @@ with col_main:
 
     st.markdown(
         '<div class="am-hint"><span>Deslize para o lado</span><i>⟶</i>'
-        '<small>4 colunas · 2 caixas por coluna · role o mouse sobre a fileira, arraste a barra ou deslize no toque</small></div>',
+        '<small>7 telas · role o mouse sobre as caixas, arraste a barra ou deslize no toque</small></div>',
         unsafe_allow_html=True,
     )
 
     duracao_segundos = None
     duracao_formatada = "Não identificada"
 
-    # Fileira horizontal: capa + 3 colunas, cada coluna com 2 caixas empilhadas (ver CSS "trilho")
-    c_hero, c_col1, c_col2, c_col3 = st.columns(4, gap="medium")
+    # Fileira horizontal: ~2 caixas visíveis por vez, o resto rola para a direita (ver CSS "trilho")
+    c_hero, c_faixa, c_mix, c_sons, c_det, c_up, c_cred = st.columns(7, gap="medium")
 
     # ---------------- 00 · capa (marca + hero) ----------------
     with c_hero:
@@ -897,7 +897,7 @@ with col_main:
         )
 
     # ---------------- 01 · faixa ----------------
-    with c_col1:
+    with c_faixa:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>🎧 Vamos conhecer sua faixa<small>01 / 05</small></h2>',
@@ -913,7 +913,7 @@ with col_main:
             streaming = st.selectbox("Streaming usado", STREAMINGS)
 
     # ---------------- 02 · produção ----------------
-    with c_col1:
+    with c_mix:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>🎚️ Produção & mixagem<small>02 / 05</small></h2>',
@@ -928,7 +928,7 @@ with col_main:
             )
 
     # ---------------- 03 · elementos sonoros ----------------
-    with c_col2:
+    with c_sons:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>🎸 Elementos sonoros<small>03 / 05</small></h2>',
@@ -943,7 +943,7 @@ with col_main:
             )
 
     # ---------------- 04 · detalhes ----------------
-    with c_col2:
+    with c_det:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>🎛️ Detalhes da faixa<small>04 / 05</small></h2>',
@@ -955,7 +955,7 @@ with col_main:
             feat = st.radio("Possui feat/parceria?", ["Sim", "Não"], horizontal=True)
 
     # ---------------- 05 · upload + duração automática ----------------
-    with c_col3:
+    with c_up:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>🎵 Envie sua faixa<small>05 / 05</small></h2>',
@@ -999,7 +999,7 @@ with col_main:
                     )
 
     # ---------------- 06 · créditos ----------------
-    with c_col3:
+    with c_cred:
         with st.container(border=True):
             st.markdown(
                 '<h2 class="section-title"><span class="am-hs-card"></span>© Créditos<small>FIM</small></h2>',

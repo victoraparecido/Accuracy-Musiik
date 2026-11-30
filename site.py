@@ -375,9 +375,10 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
 }
 .brand-mark strong { color: #fff; }
 .dashboard-hero {
-    position: relative; overflow: hidden;
+    position: relative; overflow: hidden; min-height: 430px;
+    display: flex; flex-direction: column; justify-content: center;
     padding: clamp(1.4rem, 3vw, 2.4rem) clamp(1.4rem, 3vw, 2.6rem);
-    margin: 0 0 1.4rem 0;
+    margin: 0;
     border: 1px solid var(--line); border-radius: 18px;
     background:
         radial-gradient(ellipse 55% 130% at 0% 0%, rgba(225, 0, 255, .55), transparent 65%),
@@ -439,7 +440,6 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
     gap: 1.1rem !important;
     padding: .2rem .2rem 1.1rem !important;
     scroll-snap-type: x proximity;
-    scroll-behavior: smooth;
     scrollbar-width: auto; scrollbar-color: #B100FF rgba(255,255,255,.08);
 }
 [data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-card))::-webkit-scrollbar { height: 12px; }
@@ -463,6 +463,17 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
         flex-basis: 86% !important; width: 86% !important; min-width: 86% !important;
     }
 }
+/* a capa ocupa a largura inteira visível; as demais, metade */
+:is([data-testid="stColumn"], [data-testid="column"]):has(.am-hs-wide):not(:has(:is([data-testid="stColumn"], [data-testid="column"]) .am-hs-wide)) {
+    flex: 0 0 100% !important; width: 100% !important; min-width: 100% !important;
+}
+.brand-mark { margin-bottom: 1.4rem; }
+.hero-go {
+    margin-top: 1.4rem; color: #F3E3FF; font: 700 .74rem/1 sans-serif; letter-spacing: .22em; text-transform: uppercase;
+}
+.hero-go i { font-style: normal; color: var(--p4); display: inline-block; animation: am-nudge 1.4s ease-in-out infinite; }
+.am-credits { padding: .4rem 0 .8rem; color: #F3E8FF; font-size: 1.15rem; line-height: 1.8; }
+.am-credits strong { font-family: 'UrbanHeroes', sans-serif; font-weight: normal; font-size: 1.6rem; letter-spacing: .02em; }
 .section-title small {
     margin-left: auto; font: 700 .66rem/1 monospace; letter-spacing: .16em; color: #E6B8FF; opacity: .85;
 }
@@ -613,8 +624,9 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
     font-size: 1.45rem !important; line-height: 1.2 !important; white-space: normal !important; overflow: visible !important;
 }
 
-/* ---------- Rodapé ---------- */
-.am-footer { margin-top: 2rem; padding: 1rem; text-align: center; color: #9F8BBE; font-size: .8rem; border-top: 1px solid rgba(196,120,255,.25); }
+/* ---------- Iframe auxiliar (scroll lateral) ---------- */
+[data-testid="stElementContainer"]:has(iframe[height="0"]), .element-container:has(iframe[height="0"]) { position: absolute; width: 0; height: 0; overflow: hidden; margin: 0; }
+
 
 @media (prefers-reduced-motion: reduce) {
     .block-container { animation: none !important; }
@@ -848,25 +860,6 @@ PLATAFORMAS = [
 ]
 
 # ============================================================
-# MARCA + HERO
-# ============================================================
-
-st.markdown(
-    '<div class="brand-mark"><span class="logo">♫</span><span>Accuracy</span><strong>Musiik</strong></div>',
-    unsafe_allow_html=True,
-)
-
-st.markdown(
-    '<section class="dashboard-hero">'
-    '<div class="hero-eyebrow">MUSIC / DATA / DISCOVERY — 001</div>'
-    '<h1>Veja o futuro do seu som.</h1>'
-    '<p>Uma leitura dos elementos da sua faixa. Configure o som, explore os dados e '
-    'investigue seu potencial de popularidade.</p>'
-    '</section>',
-    unsafe_allow_html=True,
-)
-
-# ============================================================
 # LAYOUT: FORMULÁRIO (esquerda) + DASHBOARD LATERAL (direita)
 # ============================================================
 
@@ -876,7 +869,7 @@ with col_main:
 
     st.markdown(
         '<div class="am-hint"><span>Deslize para o lado</span><i>⟶</i>'
-        '<small>5 caixas · shift + roda do mouse, arrastar a barra ou deslizar no toque</small></div>',
+        '<small>7 telas · role o mouse sobre as caixas, arraste a barra ou deslize no toque</small></div>',
         unsafe_allow_html=True,
     )
 
@@ -884,7 +877,22 @@ with col_main:
     duracao_formatada = "Não identificada"
 
     # Fileira horizontal: ~2 caixas visíveis por vez, o resto rola para a direita (ver CSS "trilho")
-    c_faixa, c_mix, c_sons, c_det, c_up = st.columns(5, gap="medium")
+    c_hero, c_faixa, c_mix, c_sons, c_det, c_up, c_cred = st.columns(7, gap="medium")
+
+    # ---------------- 00 · capa (marca + hero) ----------------
+    with c_hero:
+        st.markdown(
+            '<section class="dashboard-hero">'
+            '<span class="am-hs-card am-hs-wide"></span>'
+            '<div class="brand-mark"><span class="logo">♫</span><span>Accuracy</span><strong>Musiik</strong></div>'
+            '<div class="hero-eyebrow">MUSIC / DATA / DISCOVERY — 001</div>'
+            '<h1>Veja o futuro do seu som.</h1>'
+            '<p>Uma leitura dos elementos da sua faixa. Configure o som, explore os dados e '
+            'investigue seu potencial de popularidade.</p>'
+            '<div class="hero-go">Deslize para começar <i>⟶</i></div>'
+            '</section>',
+            unsafe_allow_html=True,
+        )
 
     # ---------------- 01 · faixa ----------------
     with c_faixa:
@@ -987,6 +995,20 @@ with col_main:
                         "A leitura automática da duração precisa da biblioteca Mutagen. "
                         "Adicione 'mutagen' ao arquivo requirements.txt do projeto."
                     )
+
+    # ---------------- 06 · créditos ----------------
+    with c_cred:
+        with st.container(border=True):
+            st.markdown(
+                '<h2 class="section-title"><span class="am-hs-card"></span>© Créditos<small>FIM</small></h2>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                f'<div class="am-credits"><strong>{html.escape(NOME_PROJETO)}</strong> © 2026<br>'
+                'Projeto acadêmico de Ciência de Dados e Machine Learning</div>'
+                '<div class="am-empty">⟵ role de volta para o início</div>',
+                unsafe_allow_html=True,
+            )
 
 # ============================================================
 # FUNÇÃO DE PREVISÃO
@@ -1135,10 +1157,36 @@ with col_dash:
                 )
 
 # ============================================================
-# RODAPÉ
+# RODA DO MOUSE = ROLAGEM LATERAL
+# Faz o scroll vertical do mouse mover a faixa para o lado enquanto ela
+# puder andar; nas pontas, a página volta a rolar normalmente.
 # ============================================================
 
-st.markdown(
-    f'<div class="am-footer">{html.escape(NOME_PROJETO)} © 2026 — Projeto acadêmico de Ciência de Dados e Machine Learning</div>',
-    unsafe_allow_html=True,
-)
+try:
+    import streamlit.components.v1 as components
+    components.html("""
+    <script>
+    (function () {
+      var D = window.parent.document;
+      function attach() {
+        var m = D.querySelector('.am-hs-card');
+        if (!m) return;
+        var col = m.closest('[data-testid="stColumn"], [data-testid="column"]');
+        var row = col && col.parentElement;
+        if (!row || row.dataset.amWheel === '1') return;
+        row.dataset.amWheel = '1';
+        row.addEventListener('wheel', function (e) {
+          if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+          var max = row.scrollWidth - row.clientWidth;
+          if ((e.deltaY > 0 && row.scrollLeft >= max - 1) || (e.deltaY < 0 && row.scrollLeft <= 0)) return;
+          e.preventDefault();
+          row.scrollLeft += e.deltaY;
+        }, { passive: false });
+      }
+      attach();
+      setInterval(attach, 800);
+    })();
+    </script>
+    """, height=0)
+except Exception:
+    pass

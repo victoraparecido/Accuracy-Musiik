@@ -1012,30 +1012,22 @@ with col_main:
                 unsafe_allow_html=True,
             )
 
-    # Banner institucional independente do trilho horizontal.
+    # Decoração animada independente do trilho horizontal.
     from pathlib import Path
-    video_path = Path(__file__).resolve().parent / "ACCURACY MUSIIK - TCC (1).mp4"
-    if video_path.is_file():
-        st.markdown("""<style>
-        [data-testid="stVideo"] {
-            border-bottom: 3px solid #b100ff;
-            border-radius: 12px;
-            box-shadow: 0 8px 22px -12px #b100ff;
-            overflow: hidden;
-        }
-        [data-testid="stVideo"] video {
-            width: 100% !important;
-            height: clamp(160px, 20vw, 300px) !important;
-            object-fit: contain;
-            background: #050407;
-        }
-        </style>""", unsafe_allow_html=True)
-        try:
-            st.video(str(video_path), autoplay=True, loop=True, muted=True)
-        except TypeError:
-            st.video(str(video_path))
+    import base64 as _am_base64
+
+    _am_animacao = Path(__file__).resolve().parent / "accuracy_decoracao.webp"
+    if _am_animacao.is_file():
+        _am_img = _am_base64.b64encode(_am_animacao.read_bytes()).decode("ascii")
+        st.markdown(
+            '<div style="width:100%;margin-top:12px;display:flex;flex-direction:column;align-items:center;">'
+            f'<img src="data:image/webp;base64,{_am_img}" alt="" aria-hidden="true" '
+            'style="display:block;width:100%;height:clamp(150px,24vw,290px);object-fit:contain;pointer-events:none;user-select:none;">'
+            '<div style="width:100%;height:2px;margin-top:8px;background:linear-gradient(90deg,transparent,#a000ff,#e12cff,transparent);box-shadow:0 0 12px #a000ff88;"></div></div>',
+            unsafe_allow_html=True,
+        )
     else:
-        st.warning(f"Vídeo institucional não encontrado: {video_path.name}. Coloque o MP4 na mesma pasta deste script.")
+        st.warning("Arquivo decorativo accuracy_decoracao.webp não encontrado na pasta do site.py.")
 
 # ============================================================
 # FUNÇÃO DE PREVISÃO

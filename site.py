@@ -626,20 +626,6 @@ div[data-testid="stHorizontalBlock"] { gap: 1.1rem; }
     font-size: 1.45rem !important; line-height: 1.2 !important; white-space: normal !important; overflow: visible !important;
 }
 
-
-/* ---------- Banner institucional abaixo do formulário ---------- */
-.am-video-banner {
-    margin-top: .35rem; padding-bottom: 4px;
-    border-bottom: 3px solid #B100FF;
-    border-radius: 14px; overflow: hidden;
-    box-shadow: 0 9px 24px -12px #B100FF;
-    background: #050407;
-}
-.am-video-banner video {
-    display: block; width: 100%; height: clamp(150px, 17vw, 270px);
-    object-fit: contain; background: #050407;
-}
-
 /* ---------- Iframe auxiliar (scroll lateral) ---------- */
 [data-testid="stElementContainer"]:has(iframe[height="0"]), .element-container:has(iframe[height="0"]) { position: absolute; width: 0; height: 0; overflow: hidden; margin: 0; }
 
@@ -1026,30 +1012,30 @@ with col_main:
                 unsafe_allow_html=True,
             )
 
-    # Banner institucional: fora do trilho horizontal e abaixo das sete telas.
+    # Banner institucional independente do trilho horizontal.
     from pathlib import Path
-    import base64
-
-    video_institucional = Path(__file__).resolve().parent / "ACCURACY MUSIIK - TCC (1).mp4"
-
-    @st.cache_data(show_spinner=False)
-    def carregar_video_institucional(caminho, modificacao):
-        return base64.b64encode(Path(caminho).read_bytes()).decode("ascii")
-
-    if video_institucional.is_file():
-        video_b64 = carregar_video_institucional(
-            str(video_institucional), video_institucional.stat().st_mtime_ns
-        )
-        st.markdown(
-            '<div class="am-video-banner">'
-            '<video autoplay muted loop playsinline preload="auto" '
-            'aria-label="Vídeo institucional Accuracy Musiik">'
-            f'<source src="data:video/mp4;base64,{video_b64}" type="video/mp4">'
-            '</video></div>',
-            unsafe_allow_html=True,
-        )
+    video_path = Path(__file__).resolve().parent / "ACCURACY MUSIIK - TCC (1).mp4"
+    if video_path.is_file():
+        st.markdown("""<style>
+        [data-testid="stVideo"] {
+            border-bottom: 3px solid #b100ff;
+            border-radius: 12px;
+            box-shadow: 0 8px 22px -12px #b100ff;
+            overflow: hidden;
+        }
+        [data-testid="stVideo"] video {
+            width: 100% !important;
+            height: clamp(160px, 20vw, 300px) !important;
+            object-fit: contain;
+            background: #050407;
+        }
+        </style>""", unsafe_allow_html=True)
+        try:
+            st.video(str(video_path), autoplay=True, loop=True, muted=True)
+        except TypeError:
+            st.video(str(video_path))
     else:
-        st.caption("Adicione o vídeo institucional à pasta do site para exibir o banner.")
+        st.warning(f"Vídeo institucional não encontrado: {video_path.name}. Coloque o MP4 na mesma pasta deste script.")
 
 # ============================================================
 # FUNÇÃO DE PREVISÃO

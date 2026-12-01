@@ -1186,24 +1186,21 @@ try:
     components.html("""
     <script>
     (function () {
-      var D = window.parent.document;
-      function attach() {
-        var m = D.querySelector('.am-hs-card');
-        if (!m) return;
-        var col = m.closest('[data-testid="stColumn"], [data-testid="column"]');
-        var row = col && col.parentElement;
-        if (!row || row.dataset.amWheel === '1') return;
-        row.dataset.amWheel = '1';
-        row.addEventListener('wheel', function (e) {
-          if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-          var max = row.scrollWidth - row.clientWidth;
-          if ((e.deltaY > 0 && row.scrollLeft >= max - 1) || (e.deltaY < 0 && row.scrollLeft <= 0)) return;
-          e.preventDefault();
-          row.scrollLeft += e.deltaY;
-        }, { passive: false });
-      }
-      attach();
-      setInterval(attach, 800);
+      const W = window.parent;
+      const D = W.document;
+      const selector = '[data-testid="stHorizontalBlock"]:has(> :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card):not(:has(> :is([data-testid="stColumn"], [data-testid="column"]) :is([data-testid="stColumn"], [data-testid="column"]) .am-hs-card))';
+      if (W.__amWheelHandler) D.removeEventListener('wheel', W.__amWheelHandler, true);
+      W.__amWheelHandler = function (e) {
+        const row = e.target.closest && e.target.closest(selector);
+        if (!row || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        const max = row.scrollWidth - row.clientWidth;
+        if (max <= 1 || (e.deltaY > 0 && row.scrollLeft >= max - 1) || (e.deltaY < 0 && row.scrollLeft <= 1)) return;
+        e.preventDefault();
+        const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? row.clientWidth : 1);
+        row.style.scrollSnapType = 'none';
+        row.scrollLeft = Math.max(0, Math.min(max, row.scrollLeft + delta));
+      };
+      D.addEventListener('wheel', W.__amWheelHandler, {capture: true, passive: false});
     })();
     </script>
     """, height=0)

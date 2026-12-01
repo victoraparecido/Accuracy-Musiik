@@ -1022,7 +1022,7 @@ with col_main:
         st.markdown(
             '<div style="width:100%;margin-top:12px;display:flex;flex-direction:column;align-items:center;">'
             f'<img src="data:image/webp;base64,{_am_img}" alt="" aria-hidden="true" '
-            'style="display:block;width:100%;height:clamp(150px,24vw,290px);object-fit:contain;pointer-events:none;user-select:none;">'
+            'style="display:block;width:100%;height:clamp(170px,27vw,330px);object-fit:contain;pointer-events:none;user-select:none;">'
             '<div style="width:100%;height:2px;margin-top:8px;background:linear-gradient(90deg,transparent,#a000ff,#e12cff,transparent);box-shadow:0 0 12px #a000ff88;"></div></div>',
             unsafe_allow_html=True,
         )

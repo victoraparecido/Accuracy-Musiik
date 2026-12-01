@@ -1016,7 +1016,7 @@ with col_main:
     from pathlib import Path
     import base64 as _am_base64
 
-    _am_animacao = Path(__file__).resolve().parent / "accuracy_decoracao_nova.webp"
+    _am_animacao = Path(__file__).resolve().parent / "accuracy_sem_fundo.webp"
     if _am_animacao.is_file():
         _am_img = _am_base64.b64encode(_am_animacao.read_bytes()).decode("ascii")
         st.markdown(
@@ -1027,7 +1027,7 @@ with col_main:
             unsafe_allow_html=True,
         )
     else:
-        st.warning("Arquivo decorativo accuracy_decoracao_nova.webp não encontrado na pasta do site.py.")
+        st.warning("Arquivo decorativo accuracy_sem_fundo.webp não encontrado na pasta do site.py.")
 
 # ============================================================
 # FUNÇÃO DE PREVISÃO

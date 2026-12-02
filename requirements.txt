@@ -1,2 +1,11 @@
 streamlit
 mutagen
+librosa
+soundfile
+numpy
+pandas
+scikit-learn
+joblib
+scipy
+numba
+matplotlib

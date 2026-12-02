@@ -1083,7 +1083,14 @@ with col_main:
 def carregar_modelo():
     import joblib
     from pathlib import Path
-    return joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
+    pasta = Path(__file__).resolve().parent
+    for nome in ("modelo.pkl.gz", "modelo.pkl"):
+        caminho = pasta / nome
+        if caminho.is_file():
+            return joblib.load(caminho)
+    raise FileNotFoundError(
+        f"Nenhum modelo encontrado em {pasta}: modelo.pkl.gz ou modelo.pkl"
+    )
 
 
 def gerar_resultado():

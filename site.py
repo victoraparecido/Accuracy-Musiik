@@ -292,14 +292,21 @@ if not st.session_state.site_started:
 # SUPABASE — armazenamento no servidor, sem cadastro
 
 def salvar_analise(resultado, dados, genero_selecionado):
-    from supabase import create_client
-    url = str(st.secrets["SUPABASE_URL"]).strip().rstrip("/")
-    key = str(st.secrets["SUPABASE_SECRET_KEY"]).strip()
+    import os
+    import json
+    import urllib.request
+    import urllib.error
+    def config(nome):
+        try:
+            return str(st.secrets.get(nome, os.environ.get(nome, ""))).strip()
+        except Exception:
+            return os.environ.get(nome, "").strip()
+    url = config("SUPABASE_URL").rstrip("/")
+    key = config("SUPABASE_SECRET_KEY") or config("SUPABASE_SERVICE_ROLE_KEY")
     if url != "https://itwlqqcahzyhhevhypln.supabase.co":
-        raise ValueError("URL do Supabase diferente do projeto Accuracy Musiik")
+        raise ValueError("SUPABASE_URL ausente ou diferente do projeto correto.")
     if not key or key.startswith("sb_publishable_"):
-        raise ValueError("Configure a chave secreta do servidor em Secrets")
-    client = create_client(url, key)
+        raise ValueError("Configure SUPABASE_SECRET_KEY nos Secrets do Streamlit.")
     payload = {
         "genero": str(genero_selecionado),
         "bpm": float(dados["tempo"]),
@@ -312,9 +319,32 @@ def salvar_analise(resultado, dados, genero_selecionado):
         "popularidade_prevista": float(resultado),
         "versao_modelo": "Random Forest",
     }
-    client.table("analises_musicais").insert(
-        payload, returning="minimal"
-    ).execute()
+    headers = {"apikey": key, "Content-Type": "application/json",
+               "Prefer": "return=minimal"}
+    # Chaves modernas sb_secret_ não são JWTs.
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(url + "/rest/v1/analises_musicais",
+        data=json.dumps(payload, allow_nan=False).encode("utf-8"),
+        headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            if response.status != 201:
+                raise RuntimeError(f"Supabase: HTTP {response.status}")
+    except urllib.error.HTTPError as exc:
+        try:
+            info = json.loads(exc.read())
+            code = str(info.get("code", ""))[:80]
+        except Exception:
+            code = "sem código"
+        dicas = {401: "Verifique a chave secreta e a URL.",
+                 403: "Verifique as permissões e a chave de servidor.",
+                 404: "Verifique a tabela e a exposição na Data API.",
+                 400: "Verifique os campos e tipos da tabela."}
+        raise RuntimeError(f"Supabase HTTP {exc.code} ({code}). " + dicas.get(exc.code, "Verifique os logs da API.")) from None
+    except urllib.error.URLError:
+        raise RuntimeError("Não foi possível conectar à API do Supabase.") from None
+
 
 
 # ============================================================
@@ -1199,6 +1229,8 @@ with col_dash:
                         getattr(erro, "code", "indisponivel")
                     )
                     st.warning("Previsão calculada, mas não foi possível salvar a análise no banco.")
+                    if isinstance(erro, (RuntimeError, ValueError)):
+                        st.caption(str(erro))
             except Exception as erro:
                 st.error(f"Não foi possível realizar a previsão: {erro}")
 

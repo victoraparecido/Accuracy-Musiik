@@ -293,9 +293,13 @@ if not st.session_state.site_started:
 
 def salvar_analise(resultado, dados, genero_selecionado):
     from supabase import create_client
-    client = create_client(
-        st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SECRET_KEY"]
-    )
+    url = str(st.secrets["SUPABASE_URL"]).strip().rstrip("/")
+    key = str(st.secrets["SUPABASE_SECRET_KEY"]).strip()
+    if url != "https://itwlqqcahzyhhevhypln.supabase.co":
+        raise ValueError("URL do Supabase diferente do projeto Accuracy Musiik")
+    if not key or key.startswith("sb_publishable_"):
+        raise ValueError("Configure a chave secreta do servidor em Secrets")
+    client = create_client(url, key)
     payload = {
         "genero": str(genero_selecionado),
         "bpm": float(dados["tempo"]),
@@ -1186,6 +1190,7 @@ with col_dash:
                     st.session_state.snapshot = snapshot_entradas()
                 try:
                     salvar_analise(resultado, dados_modelo, genero)
+                    st.success("Análise salva no banco de dados Supabase!")
                 except Exception as erro:
                     import logging
                     logging.error(

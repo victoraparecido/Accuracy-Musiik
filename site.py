@@ -291,18 +291,19 @@ if not st.session_state.site_started:
 
 # SUPABASE — armazenamento no servidor, sem cadastro
 
-def salvar_analise(resultado, dados):
+def salvar_analise(resultado, dados, genero_selecionado):
     from supabase import create_client
     client = create_client(
         st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SECRET_KEY"]
     )
     payload = {
-        "genero": str(dados["track_genre"]),
+        "genero": str(genero_selecionado),
         "bpm": float(dados["tempo"]),
         "duracao_min": float(dados["duration_min"]),
         "caracteristicas": {
-            k: float(v) for k, v in dados.items()
-            if k not in ("track_genre", "tempo", "duration_min")
+            **{k: float(v) for k, v in dados.items()
+               if k not in ("track_genre", "tempo", "duration_min")},
+            "categoria_modelo": str(dados["track_genre"]),
         },
         "popularidade_prevista": float(resultado),
         "versao_modelo": "Random Forest",
@@ -878,6 +879,10 @@ NOME_PROJETO = "Accuracy Musiik"
 
 GENEROS_MODELO = ['acoustic', 'afrobeat', 'alt-rock', 'alternative', 'ambient', 'anime', 'black-metal', 'bluegrass', 'blues', 'brazil', 'breakbeat', 'british', 'cantopop', 'chicago-house', 'children', 'chill', 'classical', 'club', 'comedy', 'country', 'dance', 'dancehall', 'death-metal', 'deep-house', 'detroit-techno', 'disco', 'disney', 'drum-and-bass', 'dub', 'dubstep', 'edm', 'electro', 'electronic', 'emo', 'folk', 'forro', 'french', 'funk', 'garage', 'german', 'gospel', 'goth', 'grindcore', 'groove', 'grunge', 'guitar', 'happy', 'hard-rock', 'hardcore', 'hardstyle', 'heavy-metal', 'hip-hop', 'honky-tonk', 'house', 'idm', 'indian', 'indie', 'indie-pop', 'industrial', 'iranian', 'j-dance', 'j-idol', 'j-pop', 'j-rock', 'jazz', 'k-pop', 'kids', 'latin', 'latino', 'malay', 'mandopop', 'metal', 'metalcore', 'minimal-techno', 'mpb', 'new-age', 'opera', 'pagode', 'party', 'piano', 'pop', 'pop-film', 'power-pop', 'progressive-house', 'psych-rock', 'punk', 'punk-rock', 'r-n-b', 'reggae', 'reggaeton', 'rock', 'rock-n-roll', 'rockabilly', 'romance', 'sad', 'salsa', 'samba', 'sertanejo', 'show-tunes', 'singer-songwriter', 'ska', 'sleep', 'songwriter', 'soul', 'spanish', 'study', 'swedish', 'synth-pop', 'tango', 'techno', 'trance', 'trip-hop', 'turkish', 'world-music']
 
+# Opções adicionais: categorias aproximadas, sem alterar o modelo treinado.
+GENEROS_ADICIONAIS = {'Rock Alternativo': 'alt-rock', 'Rock Psicodélico': 'psych-rock', 'Synthpop': 'synth-pop', 'Eletrônica': 'electronic', 'Drum & Bass': 'drum-and-bass', 'Música Clássica': 'classical', 'Ópera': 'opera', 'Música Brasileira': 'brazil', 'Forró': 'forro', 'R&B': 'r-n-b', 'Rap': 'hip-hop', 'Trap': 'hip-hop', 'Drill': 'hip-hop', 'Boom Bap': 'hip-hop', 'Gangsta Rap': 'hip-hop', 'Conscious Rap': 'hip-hop', 'Lo-fi Hip-Hop': 'hip-hop', 'Indie Rock': 'indie', 'Pop Rock': 'rock', 'Electropop': 'pop', 'Dance Pop': 'dance', 'Pop Latino': 'latin', 'Latin Pop': 'latin', 'Tech House': 'house', 'Future Bass': 'electronic', 'Bebop': 'jazz', 'Swing': 'jazz', 'Smooth Jazz': 'jazz', 'Jazz Fusion': 'jazz', 'Free Jazz': 'jazz', 'Barroco': 'classical', 'Romântica': 'classical', 'Sinfônica': 'classical', 'Delta Blues': 'blues', 'Chicago Blues': 'blues', 'Electric Blues': 'blues', 'Blues Rock': 'blues', 'Country Pop': 'country', 'Outlaw Country': 'country', 'Country Rock': 'country', 'Bachata': 'latin', 'Merengue': 'latin', 'Funk Brasileiro': 'brazil', 'Bossa Nova': 'brazil', 'Axé': 'brazil', 'Contemporary R&B': 'r-n-b', 'Neo Soul': 'soul', 'Funk Soul': 'soul', 'Motown': 'soul', 'Thrash Metal': 'metal', 'Indie Folk': 'folk', 'Folk Rock': 'folk', 'Acoustic Folk': 'folk', 'Contemporary Folk': 'folk', 'Contemporary Gospel': 'gospel', 'Gospel Rock': 'gospel', 'Gospel R&B': 'gospel'}
+GENEROS_INTERFACE = sorted(GENEROS_MODELO + list(GENEROS_ADICIONAIS), key=str.casefold)
+
 STREAMINGS = ["Spotify", "YouTube Music", "Apple Music", "Amazon Music", "Deezer", "SoundCloud", "Outro"]
 
 PLATAFORMAS = [
@@ -934,7 +939,10 @@ with col_main:
                 "BPM", min_value=40, max_value=250, value=120, step=1,
                 help="Batidas por minuto da música.",
             )
-            genero = st.selectbox("Gênero musical", GENEROS_MODELO)
+            genero = st.selectbox("Gênero musical", GENEROS_INTERFACE, index=GENEROS_INTERFACE.index(GENEROS_MODELO[0]))
+            genero_modelo = GENEROS_ADICIONAIS.get(genero, genero)
+            if genero in GENEROS_ADICIONAIS:
+                st.caption(f"Categoria utilizada pelo modelo: {genero_modelo} (correspondência aproximada).")
             streaming = st.selectbox("Streaming usado", STREAMINGS)
 
     # ---------------- 02 · produção ----------------
@@ -1090,7 +1098,7 @@ def gerar_resultado():
     rms = float(np.sqrt(np.mean(np.square(y), dtype=np.float64)))
     loudness = float(np.clip(20 * np.log10(max(rms, 1e-8)), -49.531, 4.532))
     dados = dict(caracteristicas, loudness=loudness, tempo=float(bpm),
-                 duration_min=len(y) / sr / 60, explicit=int(explicit), track_genre=genero)
+                 duration_min=len(y) / sr / 60, explicit=int(explicit), track_genre=genero_modelo)
     modelo = carregar_modelo()
     entrada = pd.DataFrame([dados], columns=list(modelo.feature_names_in_))
     resultado = round(float(np.clip(modelo.predict(entrada)[0], 0, 100)), 1)
@@ -1170,7 +1178,7 @@ with col_dash:
                     st.session_state.score = resultado
                     st.session_state.snapshot = snapshot_entradas()
                 try:
-                    salvar_analise(resultado, dados_modelo)
+                    salvar_analise(resultado, dados_modelo, genero)
                 except Exception:
                     st.warning("Previsão calculada, mas não foi possível salvar a análise no banco.")
             except Exception as erro:

@@ -1052,7 +1052,12 @@ with col_main:
 def carregar_modelo():
     import joblib
     from pathlib import Path
-    modelo = joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
+    pasta = Path(__file__).resolve().parent
+    caminho = pasta / "modelo.pkl.gz"
+    print(f"[ACM-v2] Script: {Path(__file__).resolve()} | Modelo: {caminho} | Existe: {caminho.is_file()}", flush=True)
+    if not caminho.is_file():
+        raise FileNotFoundError(f"[ACM-v2] Modelo compactado ausente: {caminho}")
+    modelo = joblib.load(caminho)
     modelo.named_steps["modelo"].set_params(n_jobs=1)
     return modelo
 

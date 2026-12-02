@@ -1186,7 +1186,13 @@ with col_dash:
                     st.session_state.snapshot = snapshot_entradas()
                 try:
                     salvar_analise(resultado, dados_modelo, genero)
-                except Exception:
+                except Exception as erro:
+                    import logging
+                    logging.error(
+                        "Falha no Supabase: tipo=%s, codigo=%s",
+                        type(erro).__name__,
+                        getattr(erro, "code", "indisponivel")
+                    )
                     st.warning("Previsão calculada, mas não foi possível salvar a análise no banco.")
             except Exception as erro:
                 st.error(f"Não foi possível realizar a previsão: {erro}")

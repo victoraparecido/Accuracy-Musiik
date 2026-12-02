@@ -1,5 +1,5 @@
 import streamlit as st
-import random
+import hashlib
 import time
 import io
 import html
@@ -853,6 +853,8 @@ INSTRUMENTOS = [
 # Nome do projeto nos créditos (troque aqui se a grafia mudar)
 NOME_PROJETO = "Accuracy Musiik"
 
+GENEROS_MODELO = ['acoustic', 'afrobeat', 'alt-rock', 'alternative', 'ambient', 'anime', 'black-metal', 'bluegrass', 'blues', 'brazil', 'breakbeat', 'british', 'cantopop', 'chicago-house', 'children', 'chill', 'classical', 'club', 'comedy', 'country', 'dance', 'dancehall', 'death-metal', 'deep-house', 'detroit-techno', 'disco', 'disney', 'drum-and-bass', 'dub', 'dubstep', 'edm', 'electro', 'electronic', 'emo', 'folk', 'forro', 'french', 'funk', 'garage', 'german', 'gospel', 'goth', 'grindcore', 'groove', 'grunge', 'guitar', 'happy', 'hard-rock', 'hardcore', 'hardstyle', 'heavy-metal', 'hip-hop', 'honky-tonk', 'house', 'idm', 'indian', 'indie', 'indie-pop', 'industrial', 'iranian', 'j-dance', 'j-idol', 'j-pop', 'j-rock', 'jazz', 'k-pop', 'kids', 'latin', 'latino', 'malay', 'mandopop', 'metal', 'metalcore', 'minimal-techno', 'mpb', 'new-age', 'opera', 'pagode', 'party', 'piano', 'pop', 'pop-film', 'power-pop', 'progressive-house', 'psych-rock', 'punk', 'punk-rock', 'r-n-b', 'reggae', 'reggaeton', 'rock', 'rock-n-roll', 'rockabilly', 'romance', 'sad', 'salsa', 'samba', 'sertanejo', 'show-tunes', 'singer-songwriter', 'ska', 'sleep', 'songwriter', 'soul', 'spanish', 'study', 'swedish', 'synth-pop', 'tango', 'techno', 'trance', 'trip-hop', 'turkish', 'world-music']
+
 STREAMINGS = ["Spotify", "YouTube Music", "Apple Music", "Amazon Music", "Deezer", "SoundCloud", "Outro"]
 
 PLATAFORMAS = [
@@ -909,7 +911,7 @@ with col_main:
                 "BPM", min_value=40, max_value=250, value=120, step=1,
                 help="Batidas por minuto da música.",
             )
-            genero = st.selectbox("Gênero musical", GENEROS)
+            genero = st.selectbox("Gênero musical", GENEROS_MODELO)
             streaming = st.selectbox("Streaming usado", STREAMINGS)
 
     # ---------------- 02 · produção ----------------
@@ -953,6 +955,19 @@ with col_main:
 
             acustico = st.radio("A música é acústica?", ["Sim", "Não"], horizontal=True)
             feat = st.radio("Possui feat/parceria?", ["Sim", "Não"], horizontal=True)
+            explicit = st.checkbox("Conteúdo explícito")
+            with st.expander("Características para a IA"):
+                st.caption("Estimativas manuais de 0 a 1. Valores iniciais são medianas do dataset, não medições do áudio.")
+                caracteristicas = {}
+                caracteristicas['danceability'] = st.slider('Dançabilidade', 0.0, 1.0, 0.58, 0.01)
+                caracteristicas['energy'] = st.slider('Energia', 0.0, 1.0, 0.69, 0.01)
+                caracteristicas['speechiness'] = st.slider('Presença de fala', 0.0, 1.0, 0.05, 0.01)
+                caracteristicas['acousticness'] = st.slider('Acústica', 0.0, 1.0, 0.17, 0.01)
+                caracteristicas['instrumentalness'] = st.slider('Instrumentalidade', 0.0, 1.0, 0.0, 0.01)
+                caracteristicas['liveness'] = st.slider('Ambiente ao vivo', 0.0, 1.0, 0.13, 0.01)
+                caracteristicas['valence'] = st.slider('Positividade musical', 0.0, 1.0, 0.46, 0.01)
+                st.caption("A intensidade sonora será aproximada pelo RMS do áudio (dBFS).")
+
 
     # ---------------- 05 · upload + duração automática ----------------
     with c_up:
@@ -1033,59 +1048,29 @@ with col_main:
 # FUNÇÃO DE PREVISÃO
 # ============================================================
 
+@st.cache_resource
+def carregar_modelo():
+    import joblib
+    from pathlib import Path
+    return joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
+
+
 def gerar_resultado():
-    # --------------------------------------------------------
-    # ATENÇÃO:
-    # Esta função é apenas uma SIMULAÇÃO.
-    # Depois iremos substituir pelo modelo real do TCC.
-    # --------------------------------------------------------
-
-    score = 50
-
-    # BPM
-    if 90 <= bpm <= 140:
-        score += 10
-    elif 70 <= bpm <= 160:
-        score += 5
-    else:
-        score -= 3
-
-    # Gênero
-    generos_favoraveis = ["Pop", "Hip-Hop", "Rap", "R&B", "Eletrônica", "Funk"]
-    if genero in generos_favoraveis:
-        score += 8
-
-    # Duração (somente quando identificada no arquivo enviado)
-    if duracao_segundos is not None:
-        if 150 <= duracao_segundos <= 240:
-            score += 8
-        elif 120 <= duracao_segundos <= 300:
-            score += 4
-        else:
-            score -= 2
-
-    # Instrumentos
-    if len(instrumentos) >= 3:
-        score += 5
-    elif len(instrumentos) == 2:
-        score += 3
-
-    # Acústico
-    if acustico == "Sim":
-        score += 2
-
-    # Feat
-    if feat == "Sim":
-        score += 5
-
-    # Arquivo de áudio
-    if arquivo_musica is not None:
-        score += 3
-
-    # Pequena variação aleatória
-    score += random.randint(-5, 5)
-
-    return max(0, min(100, score))
+    import librosa
+    import numpy as np
+    import pandas as pd
+    if arquivo_musica is None:
+        raise ValueError("Envie um arquivo de áudio antes de analisar.")
+    y, sr = librosa.load(io.BytesIO(arquivo_musica.getvalue()), sr=22050, mono=True)
+    if not len(y) or not np.isfinite(y).all():
+        raise ValueError("Áudio vazio ou inválido.")
+    rms = float(np.sqrt(np.mean(np.square(y), dtype=np.float64)))
+    loudness = float(np.clip(20 * np.log10(max(rms, 1e-8)), -49.531, 4.532))
+    dados = dict(caracteristicas, loudness=loudness, tempo=float(bpm),
+                 duration_min=len(y) / sr / 60, explicit=int(explicit), track_genre=genero)
+    modelo = carregar_modelo()
+    entrada = pd.DataFrame([dados], columns=list(modelo.feature_names_in_))
+    return round(float(np.clip(modelo.predict(entrada)[0], 0, 100)), 1)
 
 
 def classificar(score):
@@ -1101,7 +1086,8 @@ def classificar(score):
 def snapshot_entradas():
     return (
         bpm, genero, streaming, tuple(instrumentos), plataforma_mixagem,
-        acustico, feat, arquivo_musica.name if arquivo_musica else None, duracao_segundos,
+        acustico, feat, hashlib.sha256(arquivo_musica.getvalue()).hexdigest() if arquivo_musica else None, duracao_segundos,
+        explicit, tuple(caracteristicas.items()),
     )
 
 
@@ -1153,8 +1139,13 @@ with col_dash:
         analisar = st.button("🚀 Analisar potencial da faixa")
 
         if analisar:
-            st.session_state.score = gerar_resultado()
-            st.session_state.snapshot = snapshot_entradas()
+            st.session_state.pop("score", None)
+            try:
+                with st.spinner("Analisando áudio e executando a Random Forest..."):
+                    st.session_state.score = gerar_resultado()
+                    st.session_state.snapshot = snapshot_entradas()
+            except Exception as erro:
+                st.error(f"Não foi possível realizar a previsão: {erro}")
 
         score = st.session_state.get("score")
 
@@ -1171,7 +1162,8 @@ with col_dash:
                     aviso = '<div class="am-note">Entradas alteradas — analise novamente.</div>'
                 st.markdown(
                     f'<div class="am-ring" style="--v:{score}"><span>{score}<small>/ 100</small></span></div>'
-                    f'<div class="am-badge">{classificar(score)}</div>{aviso}',
+                    f'<div class="am-badge">{classificar(score)}</div>{aviso}'
+                    '<div class="am-note">Estimativa experimental: características manuais e intensidade aproximada. Não é probabilidade de sucesso.</div>',
                     unsafe_allow_html=True,
                 )
 

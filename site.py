@@ -289,6 +289,29 @@ if not st.session_state.site_started:
         st.rerun()
     st.stop()
 
+# SUPABASE — armazenamento no servidor, sem cadastro
+
+def salvar_analise(resultado, dados):
+    from supabase import create_client
+    client = create_client(
+        st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_SECRET_KEY"]
+    )
+    payload = {
+        "genero": str(dados["track_genre"]),
+        "bpm": float(dados["tempo"]),
+        "duracao_min": float(dados["duration_min"]),
+        "caracteristicas": {
+            k: float(v) for k, v in dados.items()
+            if k not in ("track_genre", "tempo", "duration_min")
+        },
+        "popularidade_prevista": float(resultado),
+        "versao_modelo": "Random Forest",
+    }
+    client.table("analises_musicais").insert(
+        payload, returning="minimal"
+    ).execute()
+
+
 # ============================================================
 # CSS — DASHBOARD LATERAL (roxo vibrante + preto)
 # Camada única: substitui as 3 camadas de CSS sobrepostas anteriores.
@@ -1052,41 +1075,26 @@ with col_main:
 def carregar_modelo():
     import joblib
     from pathlib import Path
-    pasta = Path(__file__).resolve().parent
-    caminho = pasta / "modelo.pkl.gz"
-    print(f"[ACM-v2] Script: {Path(__file__).resolve()} | Modelo: {caminho} | Existe: {caminho.is_file()}", flush=True)
-    if not caminho.is_file():
-        raise FileNotFoundError(f"[ACM-v2] Modelo compactado ausente: {caminho}")
-    modelo = joblib.load(caminho)
-    modelo.named_steps["modelo"].set_params(n_jobs=1)
-    return modelo
-
-
-@st.cache_data(max_entries=16, show_spinner=False)
-def medir_audio(audio_bytes):
-    import librosa
-    import numpy as np
-    y, sr = librosa.load(io.BytesIO(audio_bytes), sr=22050, mono=True)
-    if not len(y) or not np.isfinite(y).all():
-        raise ValueError("Áudio vazio ou inválido.")
-    rms = float(np.sqrt(np.mean(np.square(y), dtype=np.float64)))
-    loudness = float(np.clip(20 * np.log10(max(rms, 1e-8)), -49.531, 4.532))
-    return loudness, len(y) / sr / 60
+    return joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
 
 
 def gerar_resultado():
+    import librosa
     import numpy as np
     import pandas as pd
     if arquivo_musica is None:
         raise ValueError("Envie um arquivo de áudio antes de analisar.")
-    loudness, duration_min = medir_audio(arquivo_musica.getvalue())
+    y, sr = librosa.load(io.BytesIO(arquivo_musica.getvalue()), sr=22050, mono=True)
+    if not len(y) or not np.isfinite(y).all():
+        raise ValueError("Áudio vazio ou inválido.")
+    rms = float(np.sqrt(np.mean(np.square(y), dtype=np.float64)))
+    loudness = float(np.clip(20 * np.log10(max(rms, 1e-8)), -49.531, 4.532))
     dados = dict(caracteristicas, loudness=loudness, tempo=float(bpm),
-                 duration_min=duration_min, explicit=int(explicit), track_genre=genero)
+                 duration_min=len(y) / sr / 60, explicit=int(explicit), track_genre=genero)
     modelo = carregar_modelo()
     entrada = pd.DataFrame([dados], columns=list(modelo.feature_names_in_))
-    previsao = float(modelo.predict(entrada)[0])
-    print("[Accuracy Musiik] Entradas:", entrada.to_dict(orient="records"), "Previsão:", previsao, flush=True)
-    return round(float(np.clip(previsao, 0, 100)), 1)
+    resultado = round(float(np.clip(modelo.predict(entrada)[0], 0, 100)), 1)
+    return resultado, dados
 
 
 def classificar(score):
@@ -1158,28 +1166,14 @@ with col_dash:
             st.session_state.pop("score", None)
             try:
                 with st.spinner("Analisando áudio e executando a Random Forest..."):
-                    st.session_state.score = gerar_resultado()
+                    resultado, dados_modelo = gerar_resultado()
+                    st.session_state.score = resultado
                     st.session_state.snapshot = snapshot_entradas()
+                try:
+                    salvar_analise(resultado, dados_modelo)
+                except Exception:
+                    st.warning("Previsão calculada, mas não foi possível salvar a análise no banco.")
             except Exception as erro:
-                import sys
-                import traceback
-                import importlib.util
-                from importlib import metadata
-                print("[Accuracy Musiik] ERRO NA PREVISAO", file=sys.stderr, flush=True)
-                traceback.print_exc()
-                print("Python:", sys.executable, sys.version, file=sys.stderr, flush=True)
-                for pacote in ("librosa", "soundfile", "numpy", "numba", "scikit-learn", "joblib", "streamlit"):
-                    try:
-                        versao = metadata.version(pacote)
-                    except metadata.PackageNotFoundError:
-                        versao = "nao instalado"
-                    modulo = "sklearn" if pacote == "scikit-learn" else pacote
-                    try:
-                        spec = importlib.util.find_spec(modulo)
-                        origem = spec.origin if spec else "nao encontrado"
-                    except Exception as diagnostico:
-                        origem = repr(diagnostico)
-                    print(f"{pacote}: {versao} | {origem}", file=sys.stderr, flush=True)
                 st.error(f"Não foi possível realizar a previsão: {erro}")
 
         score = st.session_state.get("score")

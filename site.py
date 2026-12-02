@@ -1052,25 +1052,36 @@ with col_main:
 def carregar_modelo():
     import joblib
     from pathlib import Path
-    return joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
+    modelo = joblib.load(Path(__file__).resolve().parent / "modelo.pkl")
+    modelo.named_steps["modelo"].set_params(n_jobs=1)
+    return modelo
 
 
-def gerar_resultado():
+@st.cache_data(max_entries=16, show_spinner=False)
+def medir_audio(audio_bytes):
     import librosa
     import numpy as np
-    import pandas as pd
-    if arquivo_musica is None:
-        raise ValueError("Envie um arquivo de áudio antes de analisar.")
-    y, sr = librosa.load(io.BytesIO(arquivo_musica.getvalue()), sr=22050, mono=True)
+    y, sr = librosa.load(io.BytesIO(audio_bytes), sr=22050, mono=True)
     if not len(y) or not np.isfinite(y).all():
         raise ValueError("Áudio vazio ou inválido.")
     rms = float(np.sqrt(np.mean(np.square(y), dtype=np.float64)))
     loudness = float(np.clip(20 * np.log10(max(rms, 1e-8)), -49.531, 4.532))
+    return loudness, len(y) / sr / 60
+
+
+def gerar_resultado():
+    import numpy as np
+    import pandas as pd
+    if arquivo_musica is None:
+        raise ValueError("Envie um arquivo de áudio antes de analisar.")
+    loudness, duration_min = medir_audio(arquivo_musica.getvalue())
     dados = dict(caracteristicas, loudness=loudness, tempo=float(bpm),
-                 duration_min=len(y) / sr / 60, explicit=int(explicit), track_genre=genero)
+                 duration_min=duration_min, explicit=int(explicit), track_genre=genero)
     modelo = carregar_modelo()
     entrada = pd.DataFrame([dados], columns=list(modelo.feature_names_in_))
-    return round(float(np.clip(modelo.predict(entrada)[0], 0, 100)), 1)
+    previsao = float(modelo.predict(entrada)[0])
+    print("[Accuracy Musiik] Entradas:", entrada.to_dict(orient="records"), "Previsão:", previsao, flush=True)
+    return round(float(np.clip(previsao, 0, 100)), 1)
 
 
 def classificar(score):

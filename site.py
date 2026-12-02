@@ -1156,6 +1156,25 @@ with col_dash:
                     st.session_state.score = gerar_resultado()
                     st.session_state.snapshot = snapshot_entradas()
             except Exception as erro:
+                import sys
+                import traceback
+                import importlib.util
+                from importlib import metadata
+                print("[Accuracy Musiik] ERRO NA PREVISAO", file=sys.stderr, flush=True)
+                traceback.print_exc()
+                print("Python:", sys.executable, sys.version, file=sys.stderr, flush=True)
+                for pacote in ("librosa", "soundfile", "numpy", "numba", "scikit-learn", "joblib", "streamlit"):
+                    try:
+                        versao = metadata.version(pacote)
+                    except metadata.PackageNotFoundError:
+                        versao = "nao instalado"
+                    modulo = "sklearn" if pacote == "scikit-learn" else pacote
+                    try:
+                        spec = importlib.util.find_spec(modulo)
+                        origem = spec.origin if spec else "nao encontrado"
+                    except Exception as diagnostico:
+                        origem = repr(diagnostico)
+                    print(f"{pacote}: {versao} | {origem}", file=sys.stderr, flush=True)
                 st.error(f"Não foi possível realizar a previsão: {erro}")
 
         score = st.session_state.get("score")

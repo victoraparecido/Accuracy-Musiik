@@ -9,3 +9,4 @@ joblib
 scipy
 numba
 matplotlib
+supabase>=2,<3
